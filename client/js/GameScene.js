@@ -125,6 +125,8 @@ class GameScene extends Phaser.Scene {
                 }
             }
             this.refreshBoard();
+
+            this.checkLossCondition();
         });
 
                 // ------------- DRAG HANDLER -------------
