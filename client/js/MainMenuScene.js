@@ -8,18 +8,6 @@ class MainMenuScene extends Phaser.Scene {
 
     create() {
 
-        /* ----- TEST CODE ------ */
-          const myDeck = new Deck();
-          myDeck.shuffle();
-          
-          const testPile = new Pile('layout');
-          const dealtCard = myDeck.dealCard();
-          dealtCard.flip();
-
-          testPile.addCard(dealtCard);
-          console.log('Top card of test pile:', testPile.topCard());
-
-        /*----------------------- */
 
         const { width, height} = this.scale;
         //background

@@ -30,8 +30,8 @@
 
     <!-- Top Right Login -->
     <header class="top-right-auth">
-        <a href="login.html" class="auth-btn"
-            <span class="icon">👤</span> Log In
+        <a href="login.html" class="auth-btn" id="auth-link">
+            <span class="icon">👤</span> <span id="auth-text">Log in</span>
         </a>
     </header>
 
@@ -54,5 +54,24 @@
 
         </div>
     </main>
+
+    <script>
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        const authLink = document.getElementById('auth-link');
+        const authText = document.getElementById('auth-text');
+
+        if (isLoggedIn) {
+            authText.textContent = 'Log Out';
+            authLink.href = '#';
+
+            authLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('isLoggedIn');
+                window.location.reload();
+            });
+        }
+    </script>
+
+    
 </body>
 </html>

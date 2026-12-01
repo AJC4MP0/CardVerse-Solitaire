@@ -496,7 +496,7 @@ class GameScene extends Phaser.Scene {
     const rankIndex = rankMap[card.value] !== undefined ? rankMap[card.value] : 0;
 
     //Calculates exact frame index card in grid
-    //row = Math.floor(index/13 total ranks)
+    //row = Math.floor(index/13 total ranks) & rankIndex = (index % 13) 
     return (row * 13) + rankIndex;
     }
 
@@ -584,4 +584,63 @@ class GameScene extends Phaser.Scene {
             this.scene.start('MainMenuScene');
             });
         }
-    } //class
+
+    checkLossCondition() {
+        if(this.stockPile.cards.length === 0 && this.wastePile.cards.length === 0 && !this.isWon) {
+            this.showLosingScreen();
+        }
+    }
+
+    showLosingScreen() {
+        if(this.isLost || this.isWon) return;
+        this.isLost = true;
+
+        const { width, height } = this.scale;
+
+        // Dark overlay
+        this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.7)
+            .setDepth(100)
+            .setInteractive();
+        
+        // Popup box
+        this.add.rectangle(width / 2, height / 2, 400, 220, 0x1a1a2e)
+            .setStrokeStyle(2, 0xd9534f)
+            .setOrigin(0.5)
+            .setDepth(101);
+
+        // Title
+        this.add.text(width / 2, height / 2 - 55, 'GAME OVER', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '32px',
+            fontStyle: 'bold',
+            color: '#d9534f',
+            align: 'center'
+        }).setOrigin(0.5).setDepth(102);
+
+        // Subtitle
+        this.add.text(width / 2, height / 2 - 15, 'No more moves available.', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '16px',
+            color: '#ffffff',
+            align: 'center'
+        }).setOrigin(0.5).setDepth(102);
+
+        //Try Again Button
+        const restartBtn = this.add.rectangle(width / 2, height / 2 + 50, 160, 40, 0xd9534f)
+            .setInteractive({ useHandCursor: true })
+            .setOrigin(0.5)
+            .setDepth(102);
+
+        this.add.text(width / 2, height / 2 + 50, 'Try Again', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '15px',
+            fontStyle: 'bold',
+            color: '#ffffff',
+            align: 'center'
+        }).setOrigin(0.5).setDepth(103);
+
+        restartBtn.on('pointerdown', () => this.scene.restart());
+    }
+
+
+} //class

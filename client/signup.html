@@ -3,8 +3,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name ="viewport" content="width=device-width, inital-scale=1.0">
-    <title>CardVerse: Solitaire - Create Acccount</title>
+    <meta name ="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardVerse: Solitaire - Create Account</title>
 
     <!-- Google Font: Oswald -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
     
     <!-- Connects css file to style page elements -->
     <link rel="stylesheet" href="css/style.css">
-    <!--Everything above comes rom index.html-->
+    <!--Everything above comes from index.html-->
 </head> 
 
 <body>
@@ -33,9 +33,7 @@
          <div class="card-divider"></div>
 
         <!-- HTML Form submitting data via POST to the backend   -->
-        <!-- POST, tells the browser to package the user's input and send it inside the body of the HTTP request, 
-        rather than appending it to the website address          -->
-        <form action="/api/signup" method="POST" class="auth-form">
+        <form class="auth-form">
 
             <div class ="input-group">
                 <label for = "username">Username</label>
@@ -61,6 +59,41 @@
 
         <div class="card-divider"></div>
     </main>
+
+    <!-- Handle Signup Submission & Redirect -->
+     <script>
+        const form = document.querySelector('.auth-form');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Prevents the browser from opening the raw JSON page
+
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const response = await fetch('/api/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.msg === "Success" || response.ok) {
+                    // Save login state for index.html to read
+                    localStorage.setItem('isLoggedIn', 'true');
+                    
+                    // Redirect back to the landing page
+                    window.location.href = 'index.html';
+                } else {
+                    alert(result.msg || 'Signup failed. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error during signup:', error);
+                alert('Could not connect to the server.');
+            }
+        });
+     </script>
         
 </body>
 </html>

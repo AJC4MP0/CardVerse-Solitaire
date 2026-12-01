@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name ="viewport" content="width=device-width, inital-scale=1.0">
+    <meta name ="viewport" content="width=device-width, initial-scale=1.0">
     <title>CardVerse: Solitaire - Login</title>
 
     <!-- Google Font: Oswald -->
@@ -50,5 +50,41 @@
         </p>
 
     </div>
+
+    <!-- Handle Login Submission & Redirect -->
+    <script>
+        const form = document.querySelector('.auth-form');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Prevents the browser from opening the raw JSON page
+
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.msg === "Success" || response.ok) {
+                    // Save login state for index.html to read
+                    localStorage.setItem('isLoggedIn', 'true');
+                    
+                    // Redirect back to the landing page
+                    window.location.href = 'index.html';
+                } else {
+                    alert(result.msg || 'Login failed. Please check your credentials.');
+                }
+            } catch (error) {
+                console.error('Error during login:', error);
+                alert('Could not connect to the server.');
+            }
+        });
+    </script>
+    
 </body>
 </html>
