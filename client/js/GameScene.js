@@ -31,8 +31,7 @@ class GameScene extends Phaser.Scene {
         this.menuBtn.on('pointerover', () => this.menuBtn.setColor('#48cae4'));
         this.menuBtn.on('pointerout', () => this.menuBtn.setColor('#ffffff'));
         this.menuBtn.on('pointerdown', () => {
-            this.showVictoryScreen(); //TESTING VICTORY SCREEN
-            //this.scene.start("MainMenuScene");
+            this.scene.start("MainMenuScene");
         });
 
         //Initalize and shuffle deck
@@ -43,7 +42,7 @@ class GameScene extends Phaser.Scene {
         this.layoutPiles = [];
         const layoutStartX = 180;
         const layoutSpacing = 75;
-        const startY = 220
+        const startY = 240;
 
         for (let i = 0; i < 7; i++) {
             const pile = new Pile('layout');
@@ -65,7 +64,7 @@ class GameScene extends Phaser.Scene {
         //Create 4 foundation piles
         this.foundationPiles = [];
         const foundStartX = 405;
-        const foundStartY = 100;
+        const foundStartY = 150;
         const foundSpacing = 75;
 
         for(let i = 0; i < 4; i++) {
@@ -100,7 +99,7 @@ class GameScene extends Phaser.Scene {
 
         // Stock Pile Click Interaction (Draws card or recycles waste)
         const stockX = 180;
-        const stockY = 100;
+        const stockY = 150;
         const cardWidth = 65;
         const cardHeight = 95;
 
@@ -230,6 +229,32 @@ class GameScene extends Phaser.Scene {
             }
         });
 
+
+        /*---------------- SAVE & RESUME GAME -------------*/ 
+        this.saveBtn = this.add.text(width - 200, 30, ' Save Game ', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '15px',
+            color: '#48cae4',
+            backgroundColor: '#0f3460',
+            padding: { x: 6, y: 4 }
+        })
+        .setInteractive({userHandCursor: true})
+        .setDepth(10);
+        this.saveBtn.on('pointerdown', () => this.saveGameToServer());
+
+        this.loadBtn = this.add.text(width - 95, 30, ' Resume ', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '15px',
+            color: '#ffffff',
+            backgroundColor: '#33334d',
+            padding: { x: 6, y: 4 }
+        })
+        .setInteractive({ useHandCursor: true })
+        .setDepth(10);
+        this.loadBtn.on('pointerdown', () => this.loadGameFromServer());
+
+        this.refreshBoard();
+
     } // create 
 
     /*
@@ -304,20 +329,22 @@ class GameScene extends Phaser.Scene {
             .filter(child => (child.type === 'Container' || child.type === 'Rectangle' || child.type === 'Text' 
                     || child.type === 'Zone' || child.type === 'Sprite') 
                     && child !== this.draggedGameObject
-                    && child !== this.menuBtn)
+                    && child !== this.menuBtn
+                    && child !== this.saveBtn
+                    && child !== this.loadBtn)
             .forEach(child => child.destroy());
 
         // Re-render layout columns and drop zones
-        this.renderLayout(180, 220, 75);
+        this.renderLayout(60, 240, 90);
 
         // ----------- Render Stock Pile ----------- 
-        const stockX = 180;
-        const stockY = 100;
         const cardWidth = 65;
         const cardHeight = 95;
+        const topRowY = 130;
 
         //ADDCARDS: REFRESH_STOCK_BACKGROUND
-        const stockBg = this.add.rectangle(stockX, stockY, cardWidth, cardHeight, 0xd9534f)
+        const stockX = 60;
+        const stockBg = this.add.rectangle(stockX, topRowY, cardWidth, cardHeight, 0xd9534f)
             .setStrokeStyle(1, 0x333333)
             .setOrigin(0.5)
             .setInteractive({ useHandCursor: true });
@@ -337,7 +364,7 @@ class GameScene extends Phaser.Scene {
             this.refreshBoard();
         });
 
-        this.add.text(stockX, stockY, `STOCK\n(${this.stockPile.cards.length})`, {
+        this.add.text(stockX, topRowY, `STOCK\n(${this.stockPile.cards.length})`, {
             fontFamily: 'Oswald, Arial, sans-serif',
             fontSize: '12px',
             color: '#ffffff',
@@ -345,11 +372,10 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         // ----------- Render Waste Pile ----------- 
-        const wasteX = 255;
-        const wasteY = 100;
+        const wasteX = 145;
 
         //ADDCARDS: Refresh waste slot outline
-        this.add.rectangle(wasteX, wasteY, cardWidth, cardHeight)
+        this.add.rectangle(wasteX, topRowY, cardWidth, cardHeight)
             .setStrokeStyle(1, 0xffffff, 0.4)
             .setOrigin(0.5);
 
@@ -363,28 +389,27 @@ class GameScene extends Phaser.Scene {
                 .setOrigin(0.5);
             
             //ADDCARDS: Refresh waste draggable container
-            const cardContainer = this.add.container(wasteX, wasteY, [cardSprite])
+            const cardContainer = this.add.container(wasteX, topRowY, [cardSprite])
                 .setSize(cardWidth, cardHeight)
                 .setInteractive({ useHandCursor: true });
             
             cardContainer.cardData = topWasteCard;
             cardContainer.sourcePile = this.wastePile;
             cardContainer.originalX = wasteX;
-            cardContainer.originalY = wasteY;
+            cardContainer.originalY = topRowY;
 
             this.input.setDraggable(cardContainer);
         }
 
         // Re-render foundation piles
-        const foundStartX = 405;
-        const foundStartY = 100;
-        const foundSpacing = 75;
+        const foundStartX = 320;
+        const foundSpacing = 85;
 
         this.foundationPiles.forEach((pile, i) => {
             const x = foundStartX + (i * foundSpacing);
 
             // 1. Drop zone for foundation slot
-            const dropZone = this.add.zone(x, foundStartY, 65, 95)
+            const dropZone = this.add.zone(x, topRowY, 65, 95)
                 .setRectangleDropZone(65, 95)
                 .setOrigin(0.5);
 
@@ -393,7 +418,7 @@ class GameScene extends Phaser.Scene {
 
             //ADDCARDS: Refresh foundation slot outline
             // 2. Draw placeholder outline for foundation slot
-            this.add.rectangle(x, foundStartY, 65, 95)
+            this.add.rectangle(x, topRowY, 65, 95)
                 .setStrokeStyle(1, 0xffffff, 0.4)
                 .setOrigin(0.5);
 
@@ -403,7 +428,7 @@ class GameScene extends Phaser.Scene {
                 const topCard = pile.cards[pile.cards.length - 1];
                 const frameIndex = this.getCardFrame(topCard);
                 
-                this.add.sprite(x, foundStartY, 'cards', frameIndex)
+                this.add.sprite(x, topRowY, 'cards', frameIndex)
                     .setDisplaySize(cardWidth, cardHeight)
                     .setOrigin(0.5);
             }
@@ -564,8 +589,8 @@ class GameScene extends Phaser.Scene {
             restartBtnBg.on('pointerover', () => restartBtnBg.setFillStyle(0x90e0ef));
             restartBtnBg.on('pointerout', () => restartBtnBg.setFillStyle(0x48cae4));
             restartBtnBg.on('pointerdown', () => this.scene.restart());
-        //main menu btn
 
+        //main menu btn
         const menuBtnBg = this.add.rectangle((width / 2) + 90, (height / 2) + 50, 150, 40, 0x33334d)
             .setStrokeStyle(1, 0x48cae4)
             .setInteractive({ useHandCursor: true })
@@ -642,6 +667,100 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(103);
 
         restartBtn.on('pointerdown', () => this.scene.restart());
+    }
+    //Saves current game state into JSON and send via POST to server to sore in MySQL 
+    async saveGameToServer(){
+        //Check user
+        const userId = localStorage.getItem('userId');
+        if(!userId) {
+            alert('Please log in to save your game.');
+            return;
+        }
+
+        //Groups card objects for JSON conversion
+        const gameState = {
+            userId: userId,
+            layoutState: this.layoutPiles.map(pile => pile.cards.map(c => ({ value: c.value, suit: c.suit, faceUp: c.faceUp }))),
+            foundationState: this.foundationPiles.map(pile => pile.cards.map(c => ({ value: c.value, suit: c.suit, faceUp: c.faceUp }))),
+            stockWasteState: {
+                stock: this.stockPile.cards.map(c => ({ value: c.value, suit: c.suit, faceUp: c.faceUp })),
+                waste: this.wastePile.cards.map(c => ({ value: c.value, suit: c.suit, faceUp: c.faceUp }))
+        },
+        currentScore: 0
+    };
+    
+    try {
+        const response = await fetch('/api/save-game', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(gameState)
+    });
+
+        if(response.ok) {
+            alert('Game saved successfully to database!');
+        } else {
+            alert('Failed to save game.');
+        }
+    } catch (err) {
+        console.err('Save error:', err);
+    }
+}
+
+    /* Fetches save game JSON state from backend database for the logged in user
+        Loads Card and Pile Object, and redraws the board
+    */
+    async loadGameFromServer() {
+        const userId = localStorage.getItem('userId');
+        if (!userId) {
+            alert('Please log in to resume your game.');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/load-game/${userId}`);
+            const result = await response.json();
+
+            if (response.ok && result.layoutState) {
+                // Rebuild layout piles from loaded JSON arrays
+                this.layoutPiles.forEach((pile, i) => {
+                    pile.cards = result.layoutState[i].map(data => {
+                        const card = new Card(data.suit, data.value);
+                        card.faceUp = data.faceUp;
+                        return card;
+                    });
+                });
+
+                // Rebuild foundation piles from loaded JSON arrays
+                this.foundationPiles.forEach((pile, i) => {
+                    pile.cards = result.foundationState[i].map(data => {
+                        const card = new Card(data.suit, data.value);
+                        card.faceUp = data.faceUp;
+                        return card;
+                    });
+                });
+
+                // Rebuild stock pile from loaded JSON arrays
+                this.stockPile.cards = result.stockWasteState.stock.map(data => {
+                    const card = new Card(data.suit, data.value);
+                    card.faceUp = data.faceUp;
+                    return card;
+                });
+
+                // Rebuild waste pile from loaded JSON arrays
+                this.wastePile.cards = result.stockWasteState.waste.map(data => {
+                    const card = new Card(data.suit, data.value);
+                    card.faceUp = data.faceUp;
+                    return card;
+                });
+
+                alert('Game resumed successfully!');
+                this.refreshBoard(); // Redraw board with restored card states
+            } else {
+                alert('No saved game found for this account.');
+            }
+        } catch (err) {
+            console.error('Load error:', err);
+        }
     }
 
 

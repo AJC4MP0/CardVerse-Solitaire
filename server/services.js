@@ -52,5 +52,38 @@ const findUserByEmail = (email, callback) => {
     });
 };
 
+//Save or update game state
+const saveGameData = (saveData, callback) => {
+    const query = `
+        INSERT INTO saved_games (user_id, layout_state, foundation_state, stock_waste_state, current_score)
+        VALUES (?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            layout_state = VALUES(layout_state),
+            foundation_state = VALUES(foundation_state),
+            stock_waste_state = VALUES(stock_waste_state),
+            current_score = VALUES(current_score)
+    `;
+    db.query(query, [
+        saveData.userId,
+        JSON.stringify(saveData.layoutState),
+        JSON.stringify(saveData.foundationState),
+        JSON.stringify(saveData.stockWasteState),
+        saveData.currentScore || 0
+    ], (err, results) => {
+        if (err) return callback(err);
+        callback(null,results);
+    });
+};
+
+//Load game state by user_id
+const loadGameData = (userId, callback) => {
+    const query = 'SELECT layout_state, foundation_state, stock_waste_state, current_score FROM saved_games WHERE user_id = ?';
+    db.query(query, [userId], (err, results) => {
+        if (err) return callback(err);
+        callback(null, results[0]);
+    });
+};
+
 // Export the connection so other files can use it
-module.exports = { createUser, db, findUserByUsername, findUserByEmail};
+module.exports = { createUser, db, findUserByUsername, findUserByEmail, 
+                saveGameData, loadGameData};

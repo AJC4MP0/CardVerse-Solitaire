@@ -53,6 +53,10 @@
 
     <!-- Handle Login Submission & Redirect -->
     <script>
+        //Clear any existing session when visiting the log in page
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('userId');
+
         const form = document.querySelector('.auth-form');
 
         form.addEventListener('submit', async (e) => {
@@ -70,9 +74,12 @@
 
                 const result = await response.json();
 
-                if (result.msg === "Success" || response.ok) {
-                    // Save login state for index.html to read
+                if (result.msg === "Success" || result.msg === "Login Successfull!" || response.ok) {
+                    // Save login state and User Id for index.html and game saving
                     localStorage.setItem('isLoggedIn', 'true');
+                    if(result.userId) {
+                        localStorage.setItem('userId', result.userId);
+                    }
                     
                     // Redirect back to the landing page
                     window.location.href = 'index.html';

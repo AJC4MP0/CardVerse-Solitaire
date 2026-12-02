@@ -30,7 +30,19 @@ class MainMenuScene extends Phaser.Scene {
             console.log('Options clicked');
         });
 
-        this.createButton(width/2, height * 0.7, 'Log Out', () => {
+        this.createButton(width/2, height * 0.7, 'Log Out', async () => {
+            try {
+                //tell backend to log out 
+                await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            } catch (err) {
+                console.error('Logout request failed:', err);
+            }
+            //clear local storage user session
+            localStorage.removeItem('userId');
+            //redirect to login page
             window.location.href = '/login.html';
         });
     }

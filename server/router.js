@@ -2,9 +2,9 @@
 const express = require("express");
 const router = express.Router();
 const bcrypt = require('bcrypt');
-const { createUser, findUserByUsername, findUserByEmail } = require('./services');
+const { createUser, findUserByUsername, findUserByEmail, saveGameData, loadGameData } = require('./services');
 
-//HTTP .get route for the root URL
+//HTTP .get route for the root URL 
 router.get('/', (req,res) => {
     res.send('Server is running');
 });
@@ -66,11 +66,61 @@ router.post('/api/login', async (req, res) => {
             }
 
             console.log('User logged in successfully: ' + user.username);
-            return res.status(200).json({msg: "Login Successful!" });
+
+            //Looks if user_id is used
+            return res.status(200).json({
+                msg: "Login Successful!",
+                userId: user.id || user.user_id
+            });
         });
     } catch (error) {
         console.log('Login error:', error);
         return res.status(500).json({msg: "Internal server error."});
     }
 });
+
+//Handle logout
+router.post('/api/logout', (req, res) => {
+    console.log('User logged out successfully');
+    return res.status(200).json({ msg: "Logged out successfully" });
+});
+
+//handle saving game state
+router.post('/api/save-game', (req, res) => {
+    const { userId, layoutState, foundationState, stockWasteState, currentScore } = req.body;
+
+    saveGameData({ userId, layoutState, foundationState, stockWasteState, currentScore }, (err, results) => {
+        if (err) {
+            console.error('Database save error:', err);
+            return res.status(500).json({ msg: "Error: " + err.message });
+        }
+        return res.status(200).json({ msg: "Success" });
+    });
+});
+
+//Handle loading game state
+router.get('/api/load-game/:userId', (req, res) => {
+    const { userId } = req.params;
+
+    loadGameData(userId, (err, gameRecord) => {
+        if (err) {
+            console.error('Database load error:', err);
+            return res.status(500).json({ msg: "Error: " + err.message });
+        }
+
+        if (!gameRecord) {
+            return res.status(404).json({ msg: "No saved game found" });
+        }
+
+        return res.status(200).json({
+            layoutState: gameRecord.layout_state,
+            foundationState: gameRecord.foundation_state,
+            stockWasteState: gameRecord.stock_waste_state,
+            currentScore: gameRecord.current_score
+        });
+    });
+});
+
+
+
 module.exports = router;

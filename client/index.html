@@ -64,9 +64,24 @@
             authText.textContent = 'Log Out';
             authLink.href = '#';
 
-            authLink.addEventListener('click', (e) => {
+            authLink.addEventListener('click', async (e) => {
                 e.preventDefault();
+
+                try {
+                    //Notify backend server
+                    await fetch('/api/logout', { method: 'POST' });
+                } catch (err) {
+                    console.error('Error notifying server of logout:', err);
+                }
+
+                //Clear session data from localStorage
                 localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('userId');
+
+                //Let user know that they logged out
+                alert('You have logged out successfully');
+
+                //reload page to reset UI
                 window.location.reload();
             });
         }

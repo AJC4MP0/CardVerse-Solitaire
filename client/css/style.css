@@ -240,3 +240,37 @@ PLAY NOW BUTTON
     background-color: white;
     color: #0d1b2a;
 }
+
+/* Container for top bar buttons OVER canvas */
+.game-top-bar {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 1000; /* Forces buttons to stay on top of Phaser canvas */
+    pointer-events: none; /* Allows clicks to pass through empty space */
+}
+
+/* Ensure the buttons themselves capture clicks */
+.game-top-bar a, 
+.game-top-bar button {
+    pointer-events: auto; 
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Oswald', sans-serif;
+    text-decoration: none;
+    font-size: 16px;
+    transition: background 0.2s;
+}
+
+.game-top-bar a:hover, 
+.game-top-bar button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
