@@ -4,7 +4,7 @@ const config = {
     width: 800,
     height: 600,
     parent: 'game-container',
-    backgroundColor: '#0f0c20',
+    transparent: true,
     scene: [MainMenuScene, ThemeScene, GameScene]
 };
 

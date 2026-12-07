@@ -12,6 +12,7 @@ class GameScene extends Phaser.Scene {
             margin: 0, 
             spacing: 0
         });
+        /*
         this.load.image('standardbg','../images/standardbg.png');
 
         //pirates
@@ -22,6 +23,7 @@ class GameScene extends Phaser.Scene {
             spacing: 0
         });
         this.load.image('piratebg', '../images/piratebg.png');
+        */
     }
 
     /**

@@ -2,16 +2,15 @@ class ThemeScene extends Phaser.Scene {
     constructor() {
         super('ThemeScene');
         }
-    }
 
     create() {
         const { width, height } = this.scale;
 
-        // 1. Space background (instead of green)
-        this.add.image(width / 2, height / 2, 'space-bg') 
-            .setDisplaySize(width, height);
+        //semi transparent background
+        this.add.rectangle(width/2, height / 2, width, height, 0x000000, 0.6)
+            .setDepth(-1); //make sure bg is in the back
 
-        // 2. Title Header
+        // 1. Title Header
         this.add.text(width / 2, 60, 'Select Theme', {
             fontFamily: 'Arial',
             fontSize: '36px',
@@ -19,7 +18,7 @@ class ThemeScene extends Phaser.Scene {
             fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // 3. Close / Back Button [ X ] in top right
+        // 2. Close / Back Button [ X ] in top right
         const closeButton = this.add.text(width - 80, 60, '[ X ]', {
             fontFamily: 'Arial',
             fontSize: '24px',
@@ -30,25 +29,26 @@ class ThemeScene extends Phaser.Scene {
         closeButton.on('pointerdown', () => {
             this.scene.start('MainMenuScene');
         });
-
-        // 4. Get current theme from localStorage (default to 'classic')
+ 
+        // 3. Get current theme from localStorage (default to 'classic')
         const currentTheme = localStorage.getItem('gameTheme') || 'classic';
 
         // Define theme options
         const themes = [
-            { key: 'classic', name: 'Classic' },
-            { key: 'fantasy', name: 'Fantasy' },
-            { key: 'pirates', name: 'Pirates' }
+            { key: 'classic', name: 'Classic', ready: true },
+            { key: 'fantasy', name: 'Fantasy', ready: false},
+            { key: 'pirates', name: 'Pirates', ready: true }
         ];
 
         // Layout math for 3 card boxes
         const boxWidth = 260;
         const boxHeight = 340;
-        const startX = width / 2 - 320;
+        const spacing = 250;
+        const startX = (width / 2) - spacing;
         const yPos = height / 2 + 20;
 
         themes.forEach((theme, index) => {
-            const xPos = startX + index * 320;
+            const xPos = startX + (index * spacing);
             const isSelected = currentTheme === theme.key;
 
             // Draw box background / container border
@@ -60,7 +60,7 @@ class ThemeScene extends Phaser.Scene {
             this.add.text(xPos, yPos - 120, theme.name, {
                 fontFamily: 'Arial',
                 fontSize: '24px',
-                color: '#ffffff'
+                color: theme.ready ? '#ffffff' : '#302f2f'
             }).setOrigin(0.5);
 
             // Divider line
@@ -72,9 +72,17 @@ class ThemeScene extends Phaser.Scene {
             this.add.text(xPos - 60, yPos - 60, 'Face', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
             this.add.text(xPos + 60, yPos - 60, 'Back', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
 
-            // Action Button ([ Selected ] or [ Apply ])
-            const actionText = isSelected ? '[ Selected ]' : '[ Apply ]';
-            const actionColor = isSelected ? '#88ff88' : '#ffffff';
+            // Action Button ([ Selected ] or [ Apply ] or [ coming soon ])
+            let actionText = 'Apply';
+            let actionColor = '#ffffff'
+
+            if(!theme.ready) {
+                actionText = 'Coming Soon';
+                actionColor = '#666666';
+            } else if (isSelected) {
+                actionText = 'Selected';
+                actionColor = '#88ff88';
+            }
 
             const btn = this.add.text(xPos, yPos + 120, actionText, {
                 fontFamily: 'Arial',
@@ -83,7 +91,7 @@ class ThemeScene extends Phaser.Scene {
                 fontStyle: 'bold'
             }).setOrigin(0.5).setInteractive();
 
-            if (!isSelected) {
+            if (theme.ready && !isSelected) {
                 btn.on('pointerover', () => btn.setStyle({ color: '#ffcc00' }));
                 btn.on('pointerout', () => btn.setStyle({ color: '#ffffff' }));
                 btn.on('pointerdown', () => {
@@ -93,5 +101,8 @@ class ThemeScene extends Phaser.Scene {
                     this.scene.restart();
                 });
             }
-        });
-    }
+
+        }); //theme for each
+        
+    } //create
+} //themescenes
