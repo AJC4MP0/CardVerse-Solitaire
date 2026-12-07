@@ -5,12 +5,23 @@ class GameScene extends Phaser.Scene {
 
     preload() {
         //ADDCARDS: SPRITESHEET
+        //standard
         this.load.spritesheet('cards', '../images/cards.png', {
             frameWidth: 79, 
             frameHeight: 123,
             margin: 0, 
             spacing: 0
         });
+        this.load.image('standardbg','../images/standardbg.png');
+
+        //pirates
+        this.load.spritesheet('pcard', '../images/piratecards.png', {
+            frameWidth:311,
+            frameHeight: 430,
+            margin: 0,
+            spacing: 0
+        });
+        this.load.image('piratebg', '../images/piratebg.png');
     }
 
     /**

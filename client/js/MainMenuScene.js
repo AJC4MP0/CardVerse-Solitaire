@@ -26,8 +26,8 @@ class MainMenuScene extends Phaser.Scene {
             this.scene.start('GameScene');
         });
 
-        this.createButton(width/2, height * 0.6, 'Options', () => {
-            console.log('Options clicked');
+        this.createButton(width/2, height * 0.6, 'Themes', () => {
+            this.scene.start('ThemeScene');
         });
 
         this.createButton(width/2, height * 0.7, 'Log Out', async () => {

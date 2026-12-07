@@ -5,7 +5,7 @@ const config = {
     height: 600,
     parent: 'game-container',
     backgroundColor: '#0f0c20',
-    scene: [MainMenuScene, GameScene]
+    scene: [MainMenuScene, ThemeScene, GameScene]
 };
 
 const game = new Phaser.Game(config);
