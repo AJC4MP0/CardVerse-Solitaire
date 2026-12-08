@@ -7,9 +7,8 @@ class MainMenuScene extends Phaser.Scene {
     preload() {}
 
     create() {
-
-
         const { width, height} = this.scale;
+
         //background
         this.add.rectangle( 0, 0, width, height, 0x1a1a2e).setOrigin(0);
 
@@ -30,7 +29,11 @@ class MainMenuScene extends Phaser.Scene {
             this.scene.start('ThemeScene');
         });
 
-        this.createButton(width/2, height * 0.7, 'Log Out', async () => {
+        const userId = localStorage.getItem('userId');
+        const isLoggedIn = Boolean(userId);
+        const authLabel = isLoggedIn ? 'Log Out' : 'Exit';
+
+        this.createButton(width/2, height * 0.7, authLabel, async () => {
             try {
                 //tell backend to log out 
                 await fetch('/api/logout', {

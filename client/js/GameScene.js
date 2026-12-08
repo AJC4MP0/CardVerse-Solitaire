@@ -12,18 +12,18 @@ class GameScene extends Phaser.Scene {
             margin: 0, 
             spacing: 0
         });
-        /*
+    
         this.load.image('standardbg','../images/standardbg.png');
 
         //pirates
         this.load.spritesheet('pcard', '../images/piratecards.png', {
-            frameWidth:311,
-            frameHeight: 430,
+            frameWidth:310,
+            frameHeight: 434,
             margin: 0,
-            spacing: 0
+            spacing: 4
         });
         this.load.image('piratebg', '../images/piratebg.png');
-        */
+        
     }
 
     /**
@@ -33,6 +33,18 @@ class GameScene extends Phaser.Scene {
     create() {
         const { width, height} = this.scale;
 
+        const activeTheme = localStorage.getItem('gameTheme') || 'classic';
+        const isPirates = activeTheme === 'pirates';
+
+        this.cardSheetKey = isPirates ? 'pcard' : 'cards';
+        const bgKey = isPirates ? 'piratebg' : 'standardbg';
+
+        if (this.textures.exists(bgKey)) {
+            this.add.image(width / 2, height / 2, bgKey)
+                .setDisplaySize(width, height)
+                .setDepth(-1);
+        }
+
         // Top left Main Menu Button
         this.menuBtn = this.add.text(40, 30, ' ◀ Main Menu ', {
             fontFamily: 'Oswald, sans-serif',
@@ -40,6 +52,7 @@ class GameScene extends Phaser.Scene {
             color: '#ffffff'
         }).setInteractive({ useHandCursor: true })
         .setDepth(10);
+        
 
         this.menuBtn.on('pointerover', () => this.menuBtn.setColor('#48cae4'));
         this.menuBtn.on('pointerout', () => this.menuBtn.setColor('#ffffff'));
@@ -303,7 +316,7 @@ class GameScene extends Phaser.Scene {
                 if(card.faceUp) {
                     //ADDCARDS: Layout Face up Sprite
                     const frameIndex = this.getCardFrame(card);
-                    const cardSprite = this.add.sprite(0, 0, 'cards', frameIndex)
+                    const cardSprite = this.add.sprite(0, 0, this.cardSheetKey, frameIndex)
                         .setDisplaySize(cardWidth, cardHeight)
                         .setOrigin(0.5);
                     
@@ -324,7 +337,8 @@ class GameScene extends Phaser.Scene {
                     this.input.setDraggable(cardContainer);
                 } else {
                     //ADDCARDS: Layout Face down Sprite
-                    this.add.sprite(x , y, 'cards', 55)
+                    const backFrame = this.cardSheetKey === 'pcard' ? 52 : 55;
+                    this.add.sprite(x , y, this.cardSheetKey, backFrame)
                     .setDisplaySize(cardWidth, cardHeight)
                     .setOrigin(0.5);
                 }
@@ -375,6 +389,7 @@ class GameScene extends Phaser.Scene {
                 }
             }
             this.refreshBoard();
+            this.checkLossCondition();
         });
 
         this.add.text(stockX, topRowY, `STOCK\n(${this.stockPile.cards.length})`, {
@@ -397,7 +412,7 @@ class GameScene extends Phaser.Scene {
             const frameIndex = this.getCardFrame(topWasteCard);
             
             //ADDCARDS: Refresh waste card sprite
-            const cardSprite = this.add.sprite(0, 0, 'cards', frameIndex)
+            const cardSprite = this.add.sprite(0, 0, this.cardSheetKey, frameIndex)
                 .setDisplaySize(cardWidth, cardHeight)
                 .setOrigin(0.5);
             
@@ -441,7 +456,7 @@ class GameScene extends Phaser.Scene {
                 const topCard = pile.cards[pile.cards.length - 1];
                 const frameIndex = this.getCardFrame(topCard);
                 
-                this.add.sprite(x, topRowY, 'cards', frameIndex)
+                this.add.sprite(x, topRowY, this.cardSheetKey, frameIndex)
                     .setDisplaySize(cardWidth, cardHeight)
                     .setOrigin(0.5);
             }
