@@ -136,6 +136,8 @@ class GameScene extends Phaser.Scene {
             .setInteractive({ useHandCursor: true });
 
         stockBg.on('pointerdown', () => {
+            this.saveUndoSnapshot();
+
             if (this.stockPile.cards.length > 0) {
                 // Draw card from stock to waste
                 const card = this.stockPile.cards.pop();
@@ -148,9 +150,9 @@ class GameScene extends Phaser.Scene {
                     card.faceUp = false;
                     this.stockPile.addCard(card);
                 }
+                this.addScore(-100);
             }
             this.refreshBoard();
-
             this.checkLossCondition();
         });
 
@@ -228,13 +230,25 @@ class GameScene extends Phaser.Scene {
             }
 
             if (isValid) { 
+                this.saveUndoSnapshot();
+
                 //Slice/remove card stack from source pile permanetly
                 sourcePile.cards.splice(gameObject.startIndex, gameObject.draggedCards.length);
+
                 console.log(`Valid move: Dropped ${primaryCard.value} of ${primaryCard.suit}`);
 
                  //add card stack to the target pile
                 draggedCards.forEach(card => targetPile.addCard(card));
                 
+                //Adding score
+                if(dropZone.isFoundation) {
+                    this.addScore(10);
+                } else if (sourcePile.type === 'waste') {
+                    this.addScore(5);
+                } else if (sourcePile.type === 'foundation') {
+                    this.addScore(-15);
+                }
+
                 //If source was a layout pile, auto flip the new top card face-up
                 if (sourcePile.type === 'layout' && sourcePile.cards.length > 0) {
                     const newTopCard = sourcePile.cards[sourcePile.cards.length - 1];
@@ -246,7 +260,7 @@ class GameScene extends Phaser.Scene {
                 this.draggedGameObject = null;
                 //clear old visuals and re render board with updated version
                 this.refreshBoard();
-                //Check if the 4 piles has 13 cards each
+                //Check if the 4 piles has 13 cards each to win
                 this.checkWinCondition();
             } else {
                 //invalid move
@@ -279,8 +293,41 @@ class GameScene extends Phaser.Scene {
         .setDepth(10);
         this.loadBtn.on('pointerdown', () => this.loadGameFromServer());
 
-        this.refreshBoard();
+        /*---------------- TIME AND SCORE -------------*/ 
+        this.score = 0;
+        this.elapsedSeconds = 0;
+        this.timerAccumulator = 0;
+        this.timerPaused = false;
+        this.undoStack = [];
 
+        //Displays current score 
+        this.scoreText = this.add.text(170, 30, 'Score: 00000', {
+        fontFamily: 'Oswald, sans-serif',
+        fontSize: '16px',
+        color: '#ffffff'
+        }).setDepth(10);
+
+        //Displays elapsed game time MM:SS
+        this.timeText = this.add.text(300, 30, 'Time: 00:00', {
+        fontFamily: 'Oswald, sans-serif',
+        fontSize: '16px',
+        color: '#ffffff'
+        }).setDepth(10);
+
+        //Create Undo button in the bottom-left corner
+        this.undoBtn = this.add.text(40, height - 45, ' ⟲ Undo ', {
+        fontFamily: 'Oswald, sans-serif',
+        fontSize: '16px',
+        color: '#ffffff',
+        backgroundColor: '#1f4e78',
+        padding: { x: 8, y: 4 }
+        }).setInteractive({ useHandCursor: true })
+          .setDepth(10);
+
+        //trigger board rollback when undo is clicked
+        this.undoBtn.on('pointerdown', () => this.undoLastMove());
+
+        this.refreshBoard();
     } // create 
 
     /*
@@ -348,17 +395,19 @@ class GameScene extends Phaser.Scene {
     } // render method
 
     /*
-    * Clears out game objects from the screen and redraws both the layout columns and top foundation piles.
+    * Clears temp board sprites/slots while keeping UI controls
     */
     refreshBoard() {
-        // Clear out existing dynamic card/slot game objects
         this.children.list
             .filter(child => (child.type === 'Container' || child.type === 'Rectangle' || child.type === 'Text' 
                     || child.type === 'Zone' || child.type === 'Sprite') 
                     && child !== this.draggedGameObject
                     && child !== this.menuBtn
                     && child !== this.saveBtn
-                    && child !== this.loadBtn)
+                    && child !== this.loadBtn
+                    && child !== this.scoreText
+                    && child !== this.timeText
+                    && child !== this.undoBtn)
             .forEach(child => child.destroy());
 
         // Re-render layout columns and drop zones
@@ -377,6 +426,8 @@ class GameScene extends Phaser.Scene {
             .setInteractive({ useHandCursor: true });
 
         stockBg.on('pointerdown', () => {
+            this.saveUndoSnapshot();
+
             if (this.stockPile.cards.length > 0) {
                 const card = this.stockPile.cards.pop();
                 card.faceUp = true;
@@ -387,6 +438,7 @@ class GameScene extends Phaser.Scene {
                     card.faceUp = false;
                     this.stockPile.addCard(card);
                 }
+                this.addScore(-100);
             }
             this.refreshBoard();
             this.checkLossCondition();
@@ -561,6 +613,8 @@ class GameScene extends Phaser.Scene {
     checkWinCondition(){
         const hasWon = this.foundationPiles.every(pile => pile.cards.length === 13);
         if(hasWon) {
+            this.isWon = true;
+            this.timerPaused = true;
             this.showVictoryScreen();
         }
     }
@@ -570,6 +624,12 @@ class GameScene extends Phaser.Scene {
     */
     showVictoryScreen() {
         const { width, height} = this.scale;
+
+        //format final score and completion time
+        const mins = String(Math.floor(this.elapsedSeconds / 60)).padStart(2, '0');
+        const secs = String(this.elapsedSeconds % 60).padStart(2, '0');
+        const formattedScore = String(Math.max(0, this.score)).padStart(5, '0');
+
         //background
         const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.7)
             .setDepth(100)
@@ -597,6 +657,14 @@ class GameScene extends Phaser.Scene {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '32px',
             color: '#ffffff',
+            align: 'center'
+        }).setOrigin(0.5).setDepth(102);
+
+        // Final score and completion time summary
+        this.add.text(width / 2, (height / 2) + 5, `Score: ${formattedScore} | Time: ${mins}:${secs}`, {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '18px',
+            color: '#90e0ef',
             align: 'center'
         }).setOrigin(0.5).setDepth(102);
 
@@ -640,8 +708,54 @@ class GameScene extends Phaser.Scene {
             });
         }
 
+    hasAnyLegalMove() {
+        //Checkc if the top waste card ccan move to any foundation or layout pile
+        if (this.wasatePile.cards.length > 0) {
+            const topWaste = this.wastePile.cards[this.wastePile.cards.length - 1];
+            const canWasteToFoundation = this.foundationPiles.some(fPile =>
+                this.isValidFoundationMove(topWaste, fPile)
+            );
+            const canWasteToLayout = this.layoutPiles.some(lPile =>
+                this.isValidLayoutMove(topWaste, lPile)
+            );
+            if (canWasteToFoundation || canWasteToLayout) return true;
+        }
+
+        // Check layout piles for moves to foundations or other layout columns
+        for (let i = 0; i < this.layoutPiles.length; i++) {
+            const pile = this.layoutPiles[i];
+            if (pile.cards.length === 0) continue;
+
+            const topCard = pile.cards[pile.cards.length - 1];
+
+            // Top card to any foundation pile
+            const canTopToFoundation = this.foundationPiles.some(fPile =>
+                this.isValidFoundationMove(topCard, fPile)
+            );
+            if (canTopToFoundation) return true;
+
+            // Any face-up card (which can carry cards stacked on top of it) to another layout column
+            for (let j = 0; j < pile.cards.length; j++) {
+                const card = pile.cards[j];
+                if (!card.faceUp) continue;
+
+                const canMoveToOtherLayout = this.layoutPiles.some((targetPile, targetIdx) =>
+                    targetIdx !== i && this.isValidLayoutMove(card, targetPile)
+                );
+                if (canMoveToOtherLayout) return true;
+            }
+        }
+
+        return false;
+    }
+
     checkLossCondition() {
-        if(this.stockPile.cards.length === 0 && this.wastePile.cards.length === 0 && !this.isWon) {
+        if(this.stockPile.cards.length === 0 && 
+            this.wastePile.cards.length === 0 && 
+            !this.isWon && 
+            !this.hasAnyLegalMove() 
+        ) {
+            this.timerPaused = true;
             this.showLosingScreen();
         }
     }
@@ -713,26 +827,27 @@ class GameScene extends Phaser.Scene {
             stockWasteState: {
                 stock: this.stockPile.cards.map(c => ({ value: c.value, suit: c.suit, faceUp: c.faceUp })),
                 waste: this.wastePile.cards.map(c => ({ value: c.value, suit: c.suit, faceUp: c.faceUp }))
-        },
-        currentScore: 0
-    };
-    
-    try {
-        const response = await fetch('/api/save-game', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(gameState)
-    });
+            },
+            currentScore: this.score || 0,
+            elapsedSeconds: this.elapsedSeconds || 0
+        };
+        
+        try {
+            const response = await fetch('/api/save-game', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(gameState)
+        });
 
-        if(response.ok) {
-            alert('Game saved successfully to database!');
-        } else {
-            alert('Failed to save game.');
+            if(response.ok) {
+                alert('Game saved successfully to database!');
+            } else {
+                alert('Failed to save game.');
+            }
+        } catch (err) {
+            console.error('Save error:', err);
         }
-    } catch (err) {
-        console.err('Save error:', err);
     }
-}
 
     /* Fetches save game JSON state from backend database for the logged in user
         Loads Card and Pile Object, and redraws the board
@@ -781,8 +896,20 @@ class GameScene extends Phaser.Scene {
                     return card;
                 });
 
+                //restores saved score and time
+                const savedScore = result.currentScore ?? result.score ?? 0;
+                const savedTime = result.elapsedSeconds ?? result.timeSeconds ?? 0;
+
+                this.score = Math.max(0, Number(savedScore) || 0);
+                this.elapsedSeconds = Math.max(0, Number(savedTime) || 0);
+                this.timerAccumulator = 0;
+                this.timerPaused = false;
+                this.undoStack = [];
+
+                this.updateHudText();
                 alert('Game resumed successfully!');
                 this.refreshBoard(); // Redraw board with restored card states
+
             } else {
                 alert('No saved game found for this account.');
             }
@@ -791,5 +918,70 @@ class GameScene extends Phaser.Scene {
         }
     }
 
+    //phaser built-in frame loop
+    update(time, delta) {
+        //stop counting once game is won or lost
+        if (this.timerPaused || this.isLost) return;
 
+        this.timerAccumulator += delta;
+
+        //increment displayed time once a full second is passed
+        if (this.timerAccumulator >= 1000) {
+            this.timerAccumulator -= 1000;
+            this.elapsedSeconds += 1;
+            this.updateHudText();
+            }
+        }
+
+        //Format time to MM:SS and pads score to 5 digits
+        updateHudText() {
+            const mins = String(Math.floor(this.elapsedSeconds / 60)).padStart(2, '0');
+            const secs = String(this.elapsedSeconds % 60).padStart(2, '0');
+            const paddedScore = String(Math.max(0, this.score)).padStart(5, '0');
+
+            if (this.scoreText) this.scoreText.setText(`Score: ${paddedScore}`);
+            if (this.timeText) this.timeText.setText(`Time: ${mins}:${secs}`);
+        }
+
+        //adds or subtracts points and makes sure score is never negative
+        addScore(points) {
+            this.score = Math.max(0, this.score + points);
+            this.updateHudText();
+        }
+
+    // Captures a deep copy of all piles and the current score BEFORE a move happens
+    saveUndoSnapshot() {
+        // Helper to clone card objects so future flips/moves don't mutate saved history
+        const cloneCards = (cards) => cards.map(c => {
+            const copy = new Card(c.suit, c.value);
+            copy.faceUp = c.faceUp;
+            return copy;
+        });
+
+        this.undoStack.push({
+            score: this.score,
+            layout: this.layoutPiles.map(p => cloneCards(p.cards)),
+            foundation: this.foundationPiles.map(p => cloneCards(p.cards)),
+            stock: cloneCards(this.stockPile.cards),
+            waste: cloneCards(this.wastePile.cards)
+        }); 
+    }
+
+    //Restores the board state and score rom the most recent snapshot
+    undoLastMove() {
+        //does nothing if no previous moves recorded
+        if(this.undoStack.length === 0) return;
+
+        const prev = this.undoStack.pop();
+
+        //restore score and replace each pile's card array with saved state
+        this.score = prev.score;
+        this.layoutPiles.forEach((p, i) => { p.cards = prev.layout[i]; });
+        this.foundationPiles.forEach((p, i) => { p.cards = prev.foundation[i]; });
+        this.stockPile.cards = prev.stock;
+        this.wastePile.cards = prev.waste;
+
+        //Redraw board to reflect the restored state
+        this.refreshBoard();
+    }
 } //class
