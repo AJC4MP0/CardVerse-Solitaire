@@ -57,7 +57,8 @@ class GameScene extends Phaser.Scene {
         this.menuBtn.on('pointerover', () => this.menuBtn.setColor('#48cae4'));
         this.menuBtn.on('pointerout', () => this.menuBtn.setColor('#ffffff'));
         this.menuBtn.on('pointerdown', () => {
-            this.scene.start("MainMenuScene");
+            this.showVictoryScreen();
+            //this.scene.start("MainMenuScene");
         });
 
         //Initalize and shuffle deck
@@ -636,15 +637,15 @@ class GameScene extends Phaser.Scene {
             .setInteractive(); // doesnt let user touch cards in the bg
         
         //victory popup box
-        const boxWidth = 400;
-        const boxHeight = 220;
+        const boxWidth = 440;
+        const boxHeight = 290;
         const box = this.add.rectangle(width / 2, height / 2, boxWidth, boxHeight, 0x1a1a2e)
             .setStrokeStyle(2, 0x48cae4)
             .setOrigin(0.5)
             .setDepth(101);
 
         // victory title
-        const titleText = this.add.text(width / 2, (height / 2) - 55, 'VICTORY', {
+        const titleText = this.add.text(width / 2, (height / 2) - 95, 'VICTORY', {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '32px',
             fontStyle: 'bold',
@@ -653,7 +654,7 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(102);
 
         // sub text
-        const subText = this.add.text(width / 2, (height / 2) -15, 'ALL SLOTS FILLED!', {
+        const subText = this.add.text(width / 2, (height / 2) - 50, 'ALL SLOTS FILLED!', {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '32px',
             color: '#ffffff',
@@ -661,7 +662,7 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(102);
 
         // Final score and completion time summary
-        this.add.text(width / 2, (height / 2) + 5, `Score: ${formattedScore} | Time: ${mins}:${secs}`, {
+        this.add.text(width / 2, (height / 2) + 2, `Score: ${formattedScore} | Time: ${mins}:${secs}`, {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '18px',
             color: '#90e0ef',
@@ -669,12 +670,12 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(102);
 
         // play again btn
-        const restartBtnBg = this.add.rectangle((width / 2) - 90, (height / 2) + 50, 150, 40, 0x48cae4)
+        const restartBtnBg = this.add.rectangle((width / 2) - 95, (height / 2) + 80, 150, 40, 0x48cae4)
             .setInteractive({ useHandCursor: true })
             .setOrigin(0.5)
             .setDepth(102);
 
-        const restartBtnText = this.add.text((width / 2) - 90, (height / 2) + 50, 'Play Again', {
+        const restartBtnText = this.add.text((width / 2) - 95, (height / 2) + 80, 'Play Again', {
                 fontFamily: 'Oswald, sans-serif',
                 fontSize: '15px',
                 fontStyle: 'bold',
@@ -687,13 +688,13 @@ class GameScene extends Phaser.Scene {
             restartBtnBg.on('pointerdown', () => this.scene.restart());
 
         //main menu btn
-        const menuBtnBg = this.add.rectangle((width / 2) + 90, (height / 2) + 50, 150, 40, 0x33334d)
+        const menuBtnBg = this.add.rectangle((width / 2) + 95, (height / 2) + 80, 150, 40, 0x33334d)
             .setStrokeStyle(1, 0x48cae4)
             .setInteractive({ useHandCursor: true })
             .setOrigin(0.5)
             .setDepth(102);
 
-        const menuBtnText = this.add.text((width / 2) + 90, (height / 2) + 50, 'Main Menu', {
+        const menuBtnText = this.add.text((width / 2) + 95, (height / 2) + 80, 'Main Menu', {
                 fontFamily: 'Oswald, sans-serif',
                 fontSize: '15px',
                 fontStyle: 'bold',
