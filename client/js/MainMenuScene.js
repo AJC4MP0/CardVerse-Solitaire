@@ -10,12 +10,12 @@ class MainMenuScene extends Phaser.Scene {
         const { width, height} = this.scale;
 
         //background
-        this.add.rectangle( 0, 0, width, height, 0x1a1a2e).setOrigin(0);
+        this.add.rectangle( 0, 0, width, height, 0x1a1a2e, 0.1).setOrigin(0);
 
         //Game title
-        this.add.text(width / 2, height * 0.25, 'CARDVERSE SOLITAIRE',{
+        this.add.text(width / 2, height * 0.25, 'CARDVERSE: SOLITAIRE',{
             fontFamily: 'Oswald, sans-serif',
-            fontSize: '42px',
+            fontSize: '38px',
             fontStyle: 'bold',
             color: '#ffffff'
         }).setOrigin(0.5);
@@ -58,28 +58,28 @@ class MainMenuScene extends Phaser.Scene {
         const container = this.add.container(x, y);
 
         // Button background shape
-        const bg = this.add.rectangle(0, 0, buttonWidth, buttonHeight, 0x0f3460)
+        const bg = this.add.rectangle(0, 0, buttonWidth, buttonHeight, 0x0f3460, 0.5)
             .setInteractive({ useHandCursor: true });
 
         // Button text
         const text = this.add.text(0, 0, textLabel, {
             fontFamily: 'Arial',
             fontSize: '20px',
-            color: '#48cae4'
+            color: '#ffffff'
         }).setOrigin(0.5);
 
         container.add([bg, text]);
 
         // Hover & click events
         bg.on('pointerover', () => {
-            bg.setFillStyle(0x16213e);
+            bg.setFillStyle(0x16213e, 0.8);
             text.setColor('#ffffff');
             container.setScale(1.05);
         });
 
         bg.on('pointerout', () => {
-            bg.setFillStyle(0x0f3460);
-            text.setColor('#48cae4');
+            bg.setFillStyle(0x0f3460, 0.5);
+            text.setColor('#ffffff');
             container.setScale(1.0);
         });
 

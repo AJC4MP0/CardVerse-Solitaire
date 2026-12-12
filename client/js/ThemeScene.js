@@ -36,7 +36,7 @@ class ThemeScene extends Phaser.Scene {
         // Define theme options
         const themes = [
             { key: 'classic', name: 'Classic', ready: true },
-            { key: 'fantasy', name: 'Fantasy', ready: false},
+            { key: 'fantasy', name: 'Fantasy', ready: true },
             { key: 'pirates', name: 'Pirates', ready: true }
         ];
 
@@ -69,8 +69,8 @@ class ThemeScene extends Phaser.Scene {
             line.lineBetween(xPos - 100, yPos - 90, xPos + 100, yPos - 90);
 
             // Face / Back labels
-            this.add.text(xPos - 60, yPos - 60, 'Face', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
-            this.add.text(xPos + 60, yPos - 60, 'Back', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
+            //this.add.text(xPos - 60, yPos - 60, 'Face', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
+            //this.add.text(xPos + 60, yPos - 60, 'Back', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
 
             // Action Button ([ Selected ] or [ Apply ] or [ coming soon ])
             let actionText = 'Apply';
