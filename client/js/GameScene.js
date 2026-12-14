@@ -326,34 +326,70 @@ class GameScene extends Phaser.Scene {
 
         //Displays current score 
         this.scoreText = this.add.text(170, 30, 'Score: 00000', {
-        fontFamily: 'Oswald, sans-serif',
-        fontSize: '16px',
-        color: '#ffffff',
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        padding: { x: 6, y: 4 }
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '16px',
+            color: '#ffffff',
+            backgroundColor: 'rgba(0, 0, 0, 0.45)',
+            padding: { x: 6, y: 4 }
         }).setDepth(10);
 
         //Displays elapsed game time MM:SS
         this.timeText = this.add.text(300, 30, 'Time: 00:00', {
-        fontFamily: 'Oswald, sans-serif',
-        fontSize: '16px',
-        color: '#ffffff',
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        padding: { x: 6, y: 4 }
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '16px',
+            color: '#ffffff',
+            backgroundColor: 'rgba(0, 0, 0, 0.45)',
+            padding: { x: 6, y: 4 }
         }).setDepth(10);
 
         //Create Undo button in the bottom-left corner
         this.undoBtn = this.add.text(40, height - 45, ' ⟲ Undo ', {
-        fontFamily: 'Oswald, sans-serif',
-        fontSize: '16px',
-        color: '#ffffff',
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        padding: { x: 8, y: 4 }
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '16px',
+            color: '#ffffff',
+            backgroundColor: 'rgba(0, 0, 0, 0.45)',
+            padding: { x: 8, y: 4 }
         }).setInteractive({ useHandCursor: true })
           .setDepth(10);
 
         //trigger board rollback when undo is clicked
         this.undoBtn.on('pointerdown', () => this.undoLastMove());
+
+        /*---------------- DEMO BUTTONS -------------*/ 
+        this.demoLossBtn = this.add.text(width - 105, height - 45, ' Loss ', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '15px',
+            color: '#ffffff',
+            backgroundColor: 'rgba(217, 83, 79, 0.75)',
+            padding: { x: 8, y: 4 }
+        })
+        .setOrigin(1, 0)
+        .setInteractive({ useHandCursor: true })
+        .setDepth(10);
+
+        this.demoLossBtn.on('pointerdown', () => {
+            if (this.isWon || this.isLost) return;
+            this.timerPaused = true;
+            this.showLosingScreen();
+        });
+
+        this.demoWinBtn = this.add.text(width - 40, height - 45, ' Win ', {
+            fontFamily: 'Oswald, sans-serif',
+            fontSize: '15px',
+            color: '#ffffff',
+            backgroundColor: 'rgba(72, 202, 228, 0.75)',
+            padding: { x: 8, y: 4 }
+        })
+        .setOrigin(1, 0)
+        .setInteractive({ useHandCursor: true })
+        .setDepth(10);
+
+        this.demoWinBtn.on('pointerdown', () => {
+            if (this.isWon || this.isLost) return;
+            this.isWon = true;
+            this.timerPaused = true;
+            this.showVictoryScreen();
+        });
 
         this.refreshBoard();
         this.checkWinCondition();
@@ -437,7 +473,9 @@ class GameScene extends Phaser.Scene {
                     && child !== this.loadBtn
                     && child !== this.scoreText
                     && child !== this.timeText
-                    && child !== this.undoBtn)
+                    && child !== this.undoBtn
+                    && child !== this.demoWinBtn
+                    && child !== this.demoLossBtn)
             .forEach(child => child.destroy());
 
         // Re-render layout columns and drop zones
@@ -663,6 +701,8 @@ class GameScene extends Phaser.Scene {
     showVictoryScreen() {
         const { width, height} = this.scale;
 
+        const theme = this.getEndScreenTheme();
+
         //format final score and completion time
         const mins = String(Math.floor(this.elapsedSeconds / 60)).padStart(2, '0');
         const secs = String(this.elapsedSeconds % 60).padStart(2, '0');
@@ -676,22 +716,22 @@ class GameScene extends Phaser.Scene {
         //victory popup box
         const boxWidth = 440;
         const boxHeight = 290;
-        const box = this.add.rectangle(width / 2, height / 2, boxWidth, boxHeight, 0x1a1a2e)
-            .setStrokeStyle(2, 0x48cae4)
+        const box = this.add.rectangle(width / 2, height / 2, boxWidth, boxHeight, theme.victoryBoxFill)
+            .setStrokeStyle(2, theme.victoryAccent)
             .setOrigin(0.5)
             .setDepth(101);
 
         // victory title
-        const titleText = this.add.text(width / 2, (height / 2) - 95, 'VICTORY', {
+        const titleText = this.add.text(width / 2, (height / 2) - 95, theme.victoryTitle, {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '32px',
             fontStyle: 'bold',
-            color: '#48cae4',
+            color: theme.victoryAccentHex,
             align: 'center'
         }).setOrigin(0.5).setDepth(102);
 
         // sub text
-        const subText = this.add.text(width / 2, (height / 2) - 50, 'ALL SLOTS FILLED!', {
+        const subText = this.add.text(width / 2, (height / 2) - 50, theme.victorySub, {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '32px',
             color: '#ffffff',
@@ -702,7 +742,7 @@ class GameScene extends Phaser.Scene {
         this.add.text(width / 2, (height / 2) + 2, `Score: ${formattedScore} | Time: ${mins}:${secs}`, {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '18px',
-            color: '#90e0ef',
+            color: theme.victorySubHex,
             align: 'center'
         }).setOrigin(0.5).setDepth(102);
 
@@ -803,28 +843,30 @@ class GameScene extends Phaser.Scene {
 
         const { width, height } = this.scale;
 
+        const theme = this.getEndScreenTheme();
+
         // Dark overlay
         this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.7)
             .setDepth(100)
             .setInteractive();
         
         // Popup box
-        this.add.rectangle(width / 2, height / 2, 400, 220, 0x1a1a2e)
+        this.add.rectangle(width / 2, height / 2, 400, 220, theme.lossBoxFill)
             .setStrokeStyle(2, 0xd9534f)
             .setOrigin(0.5)
             .setDepth(101);
 
         // Title
-        this.add.text(width / 2, height / 2 - 55, 'GAME OVER', {
+        this.add.text(width / 2, height / 2 - 55, theme.lossTitle, {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '32px',
             fontStyle: 'bold',
-            color: '#d9534f',
+            color: theme.lossAccentHex,
             align: 'center'
         }).setOrigin(0.5).setDepth(102);
 
         // Subtitle
-        this.add.text(width / 2, height / 2 - 15, 'No more moves available.', {
+        this.add.text(width / 2, height / 2 - 15, theme.lossSub, {
             fontFamily: 'Oswald, sans-serif',
             fontSize: '16px',
             color: '#ffffff',
@@ -832,7 +874,7 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(102);
 
         //Try Again Button
-        const restartBtn = this.add.rectangle(width / 2, height / 2 + 50, 160, 40, 0xd9534f)
+        const restartBtn = this.add.rectangle(width / 2, height / 2 + 50, 160, 40, theme.lossAccent)
             .setInteractive({ useHandCursor: true })
             .setOrigin(0.5)
             .setDepth(102);
@@ -1026,5 +1068,56 @@ class GameScene extends Phaser.Scene {
         this.refreshBoard();
         this.checkWinCondition();
         this.checkLossCondition();
+    }
+
+    //End screen for themes
+    getEndScreenTheme() {
+        const activeTheme = localStorage.getItem('gameTheme') || 'classic';
+
+        if (activeTheme === 'pirates') {
+            return {
+                victoryTitle: 'YO HO HO!',
+                victorySub: 'TREASURE SECURED!',
+                victoryAccent: 0xf4a261,
+                victoryAccentHex: '#f4a261',
+                victorySubHex: '#ffd166',
+                victoryBoxFill: 0x1b263b,
+                lossTitle: 'ARGH, YE LOST!',
+                lossSub: 'NO MORE MOVES, MATEY.',
+                lossAccent: 0xe63946,
+                lossAccentHex: '#e63946',
+                lossBoxFill: 0x1f1418
+            };
+        } //pirates theme
+
+        if (activeTheme === 'fantasy') {
+            return {
+                victoryTitle: 'QUEST COMPLETE!',
+                victorySub: 'THE REALM IS SAVED!',
+                victoryAccent: 0xc77dff,
+                victoryAccentHex: '#c77dff',
+                victorySubHex: '#e0aaff',
+                victoryBoxFill: 0x16132b,
+                lossTitle: 'FALLEN HERO',
+                lossSub: 'NO MORE MOVES REMAIN.',
+                lossAccent: 0xe05780,
+                lossAccentHex: '#e05780',
+                lossBoxFill: 0x1e1326
+            };
+        }//fantasy theme
+
+        return {
+            victoryTitle: 'VICTORY',
+            victorySub: 'ALL SLOTS FILLED!',
+            victoryAccent: 0x48cae4,
+            victoryAccentHex: '#48cae4',
+            victorySubHex: '#90e0ef',
+            victoryBoxFill: 0x1a1a2e,
+            lossTitle: 'GAME OVER',
+            lossSub: 'No more moves available.',
+            lossAccent: 0xd9534f,
+            lossAccentHex: '#d9534f',
+            lossBoxFill: 0x1a1a2e
+        }; //classic
     }
 } //class
