@@ -87,9 +87,9 @@ router.post('/api/logout', (req, res) => {
 
 //handle saving game state
 router.post('/api/save-game', (req, res) => {
-    const { userId, layoutState, foundationState, stockWasteState, currentScore } = req.body;
+    const { userId, layoutState, foundationState, stockWasteState, currentScore, elapsedSeconds } = req.body;
 
-    saveGameData({ userId, layoutState, foundationState, stockWasteState, currentScore }, (err, results) => {
+    saveGameData({ userId, layoutState, foundationState, stockWasteState, currentScore, elapsedSeconds }, (err, results) => {
         if (err) {
             console.error('Database save error:', err);
             return res.status(500).json({ msg: "Error: " + err.message });
@@ -116,7 +116,8 @@ router.get('/api/load-game/:userId', (req, res) => {
             layoutState: gameRecord.layout_state,
             foundationState: gameRecord.foundation_state,
             stockWasteState: gameRecord.stock_waste_state,
-            currentScore: gameRecord.current_score
+            currentScore: gameRecord.current_score,
+            elapsedSeconds: gameRecord.elapsed_seconds
         });
     });
 });
